@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE — Galaxy Watch Health Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#04060a; --card:#111720; --border:rgba(255,255,255,0.07);
+  --text:#e8edf5; --muted:#5a6478;
+  --green:#00e5a0; --orange:#ff6b35; --blue:#4fc3f7; --purple:#c77dff;
+  --warn:#ffb347; --danger:#ff4757;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025)1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025)1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 40%,transparent 100%);pointer-events:none;}
+.glow{position:absolute;border-radius:50%;filter:blur(120px);pointer-events:none;}
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:2rem;}
+.logo{font-family:'Syne',sans-serif;font-size:clamp(3rem,10vw,7rem);font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,#00e5a0,#4fc3f7,#c77dff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;position:relative;z-index:1;animation:fadeUp .8s ease both;}
+.sub{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(1rem,2.5vw,1.4rem);color:var(--muted);margin-top:.75rem;position:relative;z-index:1;animation:fadeUp .8s .1s ease both;}
+.badge{margin-top:1.5rem;font-size:.7rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;border:1px solid var(--border);padding:.4rem 1rem;border-radius:100px;position:relative;z-index:1;animation:fadeUp .8s .2s ease both;}
+.upload-zone{margin-top:3rem;width:min(560px,90vw);border:1.5px dashed rgba(255,255,255,.12);border-radius:20px;padding:2.5rem 2rem;text-align:center;cursor:pointer;position:relative;z-index:1;transition:border-color .3s,background .3s;animation:fadeUp .8s .3s ease both;background:rgba(255,255,255,.02);}
+.upload-zone:hover{border-color:rgba(0,229,160,.4);background:rgba(0,229,160,.04);}
+.upload-icon{font-size:2rem;margin-bottom:1rem;opacity:.5;}
+.upload-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:600;margin-bottom:.5rem;}
+.upload-desc{font-size:.75rem;color:var(--muted);line-height:1.7;}
+.drop-active{border-color:var(--green)!important;background:rgba(0,229,160,.08)!important;}
+.btn-primary{margin-top:1.5rem;background:linear-gradient(135deg,#00e5a0,#4fc3f7);color:#04060a;border:none;padding:.75rem 2rem;border-radius:100px;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;letter-spacing:.05em;transition:transform .2s,box-shadow .2s;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,229,160,.3);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);padding:.6rem 1.5rem;border-radius:100px;font-family:'DM Mono',monospace;font-size:.78rem;cursor:pointer;transition:color .2s,border-color .2s;display:block;width:fit-content;margin:1rem auto 0;}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.25);}
+.file-list{margin-top:1rem;font-size:.68rem;color:var(--muted);text-align:left;max-height:120px;overflow-y:auto;}
+.file-item{padding:.2rem 0;display:flex;align-items:center;gap:.4rem;}
+.file-item.ok::before{content:'✓';color:var(--green);}
+.file-item.missing::before{content:'○';color:var(--muted);}
+#role-select{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;position:relative;overflow:hidden;}
+.role-title{font-family:'Syne',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);font-weight:700;text-align:center;margin-bottom:.5rem;animation:fadeUp .5s ease both;position:relative;z-index:1;}
+.role-hint{color:var(--muted);font-size:.8rem;text-align:center;margin-bottom:3rem;animation:fadeUp .5s .1s ease both;position:relative;z-index:1;}
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;width:min(1000px,90vw);animation:fadeUp .5s .2s ease both;position:relative;z-index:1;}
+.role-card{background:var(--card);border:1.5px solid var(--border);border-radius:20px;padding:2rem 1.75rem;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;position:relative;overflow:hidden;}
+.role-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:20px 20px 0 0;background:var(--rc);opacity:0;transition:opacity .3s;}
+.role-card:hover{transform:translateY(-6px);border-color:var(--rc);box-shadow:0 16px 40px rgba(0,0,0,.4),0 0 0 1px var(--rc);}
+.role-card:hover::before{opacity:1;}
+.role-card.coach{--rc:var(--green);}
+.role-card.trainer{--rc:var(--orange);}
+.role-card.doctor{--rc:var(--blue);}
+.role-card.athlete{--rc:var(--purple);}
+.role-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1.25rem;background:rgba(255,255,255,.05);border:1px solid var(--border);}
+.role-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1.15rem;margin-bottom:.5rem;color:var(--rc);}
+.role-desc{font-size:.73rem;color:var(--muted);line-height:1.7;}
+.role-tags{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:.4rem;}
+.tag{font-size:.62rem;padding:.25rem .6rem;border-radius:100px;background:rgba(255,255,255,.05);color:var(--muted);letter-spacing:.05em;text-transform:uppercase;}
+#dashboard{min-height:100vh;display:flex;flex-direction:column;}
+.topbar{padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(4,6,10,.9);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100;gap:1rem;}
+.topbar-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-.03em;background:linear-gradient(135deg,#00e5a0,#4fc3f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.topbar-center{display:flex;align-items:center;gap:.75rem;}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:.9rem;font-family:'Syne',sans-serif;font-weight:700;border:2px solid var(--border);}
+.athlete-name{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:600;}
+.athlete-meta{font-size:.65rem;color:var(--muted);}
+.role-badge{padding:.3rem .85rem;border-radius:100px;font-size:.68rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-family:'Syne',sans-serif;}
+.back-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:.4rem 1rem;border-radius:100px;font-family:'DM Mono',monospace;font-size:.72rem;cursor:pointer;transition:color .2s,border-color .2s;}
+.back-btn:hover{color:var(--text);border-color:rgba(255,255,255,.2);}
+.live-row{font-size:.7rem;color:var(--muted);display:flex;align-items:center;gap:.5rem;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+.dash-body{padding:1.5rem 2rem;flex:1;}
+.section-label{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:1.5rem 0 1rem;display:flex;align-items:center;gap:.75rem;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:1rem;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1rem;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;position:relative;overflow:hidden;transition:border-color .2s;animation:fadeUp .4s ease both;}
+.mcard:hover{border-color:rgba(255,255,255,.12);}
+.mcard-accent{position:absolute;top:0;left:0;right:0;height:1.5px;border-radius:16px 16px 0 0;}
+.mlabel{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;}
+.mval{font-family:'Syne',sans-serif;font-size:2rem;font-weight:700;line-height:1;}
+.munit{font-family:'DM Mono',monospace;font-size:.75rem;font-weight:300;color:var(--muted);margin-left:.3rem;}
+.msub{font-size:.68rem;color:var(--muted);margin-top:.5rem;}
+.mtrend{font-size:.68rem;margin-top:.6rem;}
+.trend-up{color:var(--green);}
+.trend-warn{color:var(--warn);}
+.trend-down{color:var(--danger);}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;animation:fadeUp .4s ease both;}
+.chart-title{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;}
+.sparkline{width:100%;height:40px;margin-top:.75rem;}
+.prog-bar{height:4px;background:rgba(255,255,255,.06);border-radius:100px;margin-top:.75rem;overflow:hidden;}
+.prog-fill{height:100%;border-radius:100px;transition:width 1s ease;}
+.alert{border-radius:12px;padding:1rem 1.25rem;display:flex;align-items:flex-start;gap:.75rem;margin-bottom:.75rem;border-left:3px solid;animation:fadeUp .4s ease both;}
+.alert.good{background:rgba(0,229,160,.08);border-color:var(--green);}
+.alert.warn{background:rgba(255,179,71,.08);border-color:var(--warn);}
+.alert.danger{background:rgba(255,71,87,.08);border-color:var(--danger);}
+.alert-icon{font-size:1rem;flex-shrink:0;}
+.alert-title{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;margin-bottom:.25rem;}
+.alert-desc{font-size:.7rem;color:var(--muted);line-height:1.6;}
+.sleep-chart{display:flex;flex-direction:column;gap:.5rem;margin-top:.75rem;}
+.sleep-row{display:flex;align-items:center;gap:.75rem;font-size:.68rem;}
+.sleep-lbl{width:50px;color:var(--muted);text-align:right;flex-shrink:0;}
+.sleep-bar-wrap{flex:1;height:20px;background:rgba(255,255,255,.04);border-radius:6px;overflow:hidden;position:relative;}
+.sleep-block{position:absolute;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:rgba(0,0,0,.7);font-weight:600;}
+.sleep-val{width:40px;color:var(--muted);flex-shrink:0;}
+.ecg-wrap{overflow:hidden;height:60px;margin-top:.75rem;position:relative;}
+.ecg-line{position:absolute;top:0;left:0;width:200%;height:100%;animation:scrollECG 4s linear infinite;}
+.data-table{width:100%;border-collapse:collapse;font-size:.72rem;}
+.data-table th{text-align:left;color:var(--muted);font-weight:400;letter-spacing:.1em;text-transform:uppercase;font-size:.62rem;padding:.6rem 1rem;border-bottom:1px solid var(--border);}
+.data-table td{padding:.75rem 1rem;border-bottom:1px solid rgba(255,255,255,.04);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(255,255,255,.02);}
+.cycle-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:.75rem;}
+.cycle-day{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:var(--muted);}
+.cycle-day.period{background:rgba(255,71,87,.3);color:#ff8a95;}
+.cycle-day.fertile{background:rgba(0,229,160,.2);color:var(--green);}
+.cycle-day.ovulation{background:rgba(0,229,160,.5);color:#04060a;font-weight:700;}
+.cycle-day.today{outline:1.5px solid rgba(255,255,255,.3);}
+.cycle-day.other{background:rgba(255,255,255,.03);}
+.comp-bar{display:flex;height:12px;border-radius:100px;overflow:hidden;margin-top:.75rem;gap:2px;}
+.comp-seg{height:100%;}
+.comp-legend{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.75rem;}
+.comp-leg-item{display:flex;align-items:center;gap:.4rem;font-size:.65rem;color:var(--muted);}
+.comp-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.score-big{display:flex;align-items:center;gap:1.5rem;}
+.score-num{font-family:'Syne',sans-serif;font-size:3.5rem;font-weight:800;line-height:1;}
+.score-grade{font-family:'Instrument Serif',serif;font-style:italic;font-size:1.1rem;margin-bottom:.5rem;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+@keyframes scrollECG{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.hidden{display:none!important;}
+.flex{display:flex;align-items:center;gap:.5rem;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:100px;}
+@media(max-width:640px){.topbar{padding:.75rem 1rem;}.dash-body{padding:1rem;}.grid-2{grid-template-columns:1fr;}.topbar-center{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="bg-grid"></div>
+  <div class="glow" style="width:600px;height:600px;background:#00e5a0;top:-10%;left:-10%;opacity:.15;"></div>
+  <div class="glow" style="width:600px;height:600px;background:#4fc3f7;bottom:-10%;right:-10%;opacity:.15;"></div>
+  <div class="glow" style="width:400px;height:400px;background:#c77dff;top:30%;left:40%;opacity:.12;"></div>
+  <div class="logo">PULSE</div>
+  <div class="sub">Galaxy Watch 8 · Health Analytics Platform</div>
+  <div class="badge">⌚ Samsung Galaxy Watch 8 · CSV Import</div>
+  <div class="upload-zone" id="dropZone">
+    <div class="upload-icon">📂</div>
+    <div class="upload-title">Import Galaxy Watch CSV Files</div>
+    <div class="upload-desc">
+      Upload the CSVs generated by <strong style="color:var(--text)">generate_data.py / .java / .cpp</strong><br>
+      or drag &amp; drop all CSV files at once<br><br>
+      <span style="color:var(--muted);font-size:.68rem">steps · heart_rate · sleep · ecg · spo2 · stress · body_composition<br>blood_pressure · energy_score · antioxidant · fall_detection · menstrual_cycle</span>
+    </div>
+    <input type="file" id="csvInput" accept=".csv" multiple style="display:none" onchange="handleFiles(event.target.files)">
+    <button class="btn-primary" onclick="document.getElementById('csvInput').click()">Choose CSV Files</button>
+    <div class="file-list" id="fileList"></div>
+    <button class="btn-ghost" onclick="loadDemo()">← Use Built-in Demo Data</button>
+  </div>
+</div>
+
+<!-- ROLE SELECT -->
+<div id="role-select" class="hidden">
+  <div class="bg-grid"></div>
+  <div class="glow" style="width:500px;height:500px;background:#00e5a0;top:-5%;left:-5%;opacity:.08;"></div>
+  <div class="glow" style="width:500px;height:500px;background:#4fc3f7;bottom:-5%;right:-5%;opacity:.08;"></div>
+  <div class="role-title">Select Your Dashboard View</div>
+  <div class="role-hint">Each view is tailored to your specific role and responsibilities</div>
+  <div class="role-grid">
+    <div class="role-card coach" onclick="showDashboard('coach')">
+      <div class="role-icon">🏟️</div>
+      <div class="role-name">Coach</div>
+      <div class="role-desc">Team performance overview, training load, readiness scores and session analytics for strategic decisions.</div>
+      <div class="role-tags"><span class="tag">Energy Score</span><span class="tag">Steps</span><span class="tag">Active Mins</span><span class="tag">Readiness</span></div>
+    </div>
+    <div class="role-card trainer" onclick="showDashboard('trainer')">
+      <div class="role-icon">💪</div>
+      <div class="role-name">Trainer</div>
+      <div class="role-desc">Workout intensity, calories, heart rate zones, recovery metrics and body composition for optimal programming.</div>
+      <div class="role-tags"><span class="tag">Heart Rate</span><span class="tag">Calories</span><span class="tag">HR Zones</span><span class="tag">Body Comp</span></div>
+    </div>
+    <div class="role-card doctor" onclick="showDashboard('doctor')">
+      <div class="role-icon">🩺</div>
+      <div class="role-name">Team Doctor</div>
+      <div class="role-desc">Clinical metrics, ECG data, blood pressure, SpO₂, sleep apnea indicators and medical risk flags.</div>
+      <div class="role-tags"><span class="tag">ECG</span><span class="tag">Blood Pressure</span><span class="tag">SpO₂</span><span class="tag">Sleep Apnea</span></div>
+    </div>
+    <div class="role-card athlete" onclick="showDashboard('athlete')">
+      <div class="role-icon">🏃</div>
+      <div class="role-name">Athlete</div>
+      <div class="role-desc">Your personal health snapshot — daily wellness, sleep quality, stress, menstrual cycle and antioxidant index.</div>
+      <div class="role-tags"><span class="tag">Wellness</span><span class="tag">Sleep</span><span class="tag">Stress</span><span class="tag">Menstrual</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden">
+  <div class="topbar">
+    <div class="topbar-logo">PULSE</div>
+    <div class="topbar-center">
+      <div class="avatar" id="avatarInitials">JR</div>
+      <div>
+        <div class="athlete-name" id="athleteNameDisplay">Jordan Rivera</div>
+        <div class="athlete-meta">Galaxy Watch 8 · <span id="dataDateRange">—</span></div>
+      </div>
+    </div>
+    <div class="flex">
+      <div class="live-row"><div class="live-dot"></div><span id="todayLabel">—</span></div>
+      <div class="role-badge" id="roleBadge"></div>
+      <button class="back-btn" onclick="showRoleSelect()">← Roles</button>
+    </div>
+  </div>
+  <div class="dash-body" id="dashContent"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CSV PARSER
+// ═══════════════════════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const headers = lines[0].split(',').map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const vals = line.split(',');
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (vals[i] || '').trim());
+    return obj;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+const DB = {};
+const REQUIRED = ['steps','calories','heart_rate','active_minutes','ecg','spo2',
+                  'sleep','stress','body_composition','blood_pressure','energy_score',
+                  'antioxidant','fall_detection','menstrual_cycle'];
+let currentRole = null;
+
+// ═══════════════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════════════
+function handleFiles(files) {
+  const list = document.getElementById('fileList');
+  list.innerHTML = '';
+  REQUIRED.forEach(r => {
+    const found = Array.from(files).some(f => f.name.replace('.csv','').toLowerCase() === r);
+    const el = document.createElement('div');
+    el.className = `file-item ${found ? 'ok' : 'missing'}`;
+    el.id = `fi-${r}`;
+    el.textContent = ` ${r}.csv`;
+    list.appendChild(el);
+  });
+  Array.from(files).forEach(file => {
+    const key = file.name.replace('.csv','').toLowerCase();
+    const reader = new FileReader();
+    reader.onload = e => {
+      DB[key] = parseCSV(e.target.result);
+      const el = document.getElementById(`fi-${key}`);
+      if (el) el.className = 'file-item ok';
+      if (REQUIRED.filter(r => DB[r]).length === REQUIRED.length) {
+        setTimeout(() => { buildAthleteMeta(); goToRoleSelect(); }, 400);
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drop-active'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drop-active'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drop-active'); handleFiles(e.dataTransfer.files); });
+
+function goToRoleSelect() {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('role-select').classList.remove('hidden');
+}
+
+function buildAthleteMeta() {
+  for (const key of REQUIRED) {
+    if (DB[key] && DB[key][0] && DB[key][0].athlete) {
+      const name = DB[key][0].athlete;
+      document.getElementById('athleteNameDisplay').textContent = name;
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+      document.getElementById('avatarInitials').textContent = initials;
+      const dates = (DB['sleep'] || DB['energy_score'] || []).map(r => r.date).sort();
+      if (dates.length) {
+        document.getElementById('dataDateRange').textContent = `${dates[0]} → ${dates[dates.length-1]}`;
+        document.getElementById('todayLabel').textContent = dates[dates.length-1];
+      }
+      break;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DEMO DATA
+// ═══════════════════════════════════════════════════════════════
+function loadDemo() {
+  const today = new Date();
+  const athlete = 'Jordan Rivera', device = 'Galaxy Watch 8', days = 7;
+  REQUIRED.forEach(k => DB[k] = []);
+  let s = 42;
+  const rng = () => { s = s * 1664525 + 1013904223; return (s >>> 0) / 0xFFFFFFFF; };
+  const gauss = (m, sd) => m + (Math.sqrt(-2 * Math.log(rng() + .001)) * Math.cos(2 * Math.PI * rng())) * sd;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dStr = d => d.toISOString().split('T')[0];
+
+  for (let d = 0; d < days; d++) {
+    const date = new Date(today); date.setDate(today.getDate() - (days - 1 - d));
+    const ds = dStr(date);
+    const en = clamp(Math.round(gauss(76,10)),30,100);
+    DB['energy_score'].push({ date:ds, energy_score:en, readiness_score:clamp(Math.round(gauss(80,8)),30,100), recovery_score:clamp(Math.round(gauss(74,9)),30,100), hrv_contribution:clamp(Math.round(gauss(72,10)),0,100), sleep_contribution:clamp(Math.round(gauss(78,8)),0,100), activity_balance:clamp(Math.round(gauss(68,12)),0,100), athlete, device });
+    const tot = clamp(parseFloat(gauss(7.2,.8).toFixed(1)),4.5,9.5);
+    const deep = parseFloat((tot*(0.18+rng()*0.08)).toFixed(1));
+    const rem = parseFloat((tot*(0.20+rng()*0.07)).toFixed(1));
+    const awak = parseFloat((0.1+rng()*0.3).toFixed(1));
+    const light = parseFloat(Math.max(0.5,tot-deep-rem-awak).toFixed(1));
+    const ahi = parseFloat(Math.max(0,gauss(3.2,1.0)).toFixed(1));
+    DB['sleep'].push({ date:ds, total_hours:tot, deep_hours:deep, rem_hours:rem, light_hours:light, awake_hours:awak, sleep_score:clamp(Math.round(70+(deep/1.8)*8+(rem/1.8)*6+(tot/8)*10-awak*5),30,100), sleep_apnea_ahi:ahi, apnea_class:ahi<5?(ahi<1?'None':'Mild'):'Moderate', athlete, device });
+    const active = clamp(Math.round(gauss(800,150)),300,1200);
+    const basal = clamp(Math.round(gauss(1500,50)),1300,1700);
+    DB['calories'].push({ date:ds, active_calories:active, basal_calories:basal, total_calories:active+basal, fat_calories:Math.round(active*.37), carb_calories:Math.round(active*.63), athlete, device });
+    const lm = clamp(Math.round(gauss(200,50)),60,350), mod = clamp(Math.round(gauss(65,15)),20,100), vig = clamp(Math.round(gauss(25,10)),5,50);
+    DB['active_minutes'].push({ date:ds, light_minutes:lm, moderate_minutes:mod, vigorous_minutes:vig, total_active:lm+mod+vig, goal_minutes:90, athlete, device });
+    const wt = parseFloat(gauss(68.5,.3).toFixed(1)), fat = parseFloat(gauss(18.2,.3).toFixed(1));
+    DB['body_composition'].push({ date:ds, weight_kg:wt, height_cm:172, bmi:parseFloat((wt/2.9584).toFixed(1)), body_fat_pct:fat, muscle_mass_kg:parseFloat((wt*(1-fat/100)*.85).toFixed(1)), water_pct:parseFloat(gauss(58,.5).toFixed(1)), bone_mass_kg:parseFloat(gauss(2.8,.05).toFixed(2)), visceral_fat:Math.round(3+rng()*2), bmr_kcal:Math.round(gauss(1480,40)), athlete, device });
+    const sys = Math.round(112+rng()*16), dia = Math.round(72+rng()*10);
+    DB['blood_pressure'].push({ date:ds, systolic_mmhg:sys, diastolic_mmhg:dia, pulse_bpm:Math.round(60+rng()*15), classification:sys<120&&dia<80?'Normal':'Elevated', athlete, device });
+    const asc = parseFloat(clamp(gauss(4.2,.3),1,5).toFixed(1));
+    DB['antioxidant'].push({ date:ds, antioxidant_score:asc, carotenoid_level:asc<2?'Low':asc<3.5?'Adequate':asc<4.5?'Good':'Excellent', athlete, device });
+    DB['fall_detection'].push({ date:ds, fall_events:0, hard_impact_events:0, sos_triggered:'false', status:'Normal', athlete, device });
+    DB['ecg'].push({ date:ds, rhythm:'Sinus Rhythm', afib_detected:'false', qrs_ms:Math.round(80+rng()*20), pr_interval_ms:Math.round(130+rng()*50), qt_interval_ms:Math.round(360+rng()*60), heart_rate_bpm:Math.round(58+rng()*15), classification:'Normal', athlete, device });
+    const totalSteps = clamp(Math.round(gauss(10500,1800)),3000,18000);
+    for (let h = 0; h < 24; h++) {
+      const st = (h<6||h>22)?0:Math.round(totalSteps/16*Math.abs(Math.sin((h-6)/16*Math.PI))+rng()*200);
+      DB['steps'].push({ date:ds, hour:h, steps:st, daily_total:totalSteps, daily_goal:12000, athlete, device });
+    }
+    const rhr = 58;
+    for (let m = 0; m < 1440; m += 30) {
+      const h = Math.floor(m/60), mi = m%60;
+      let hr = h<6||h>=23?gauss(rhr-5,3):h>=14&&h<16&&d%2===0?gauss(145,20):gauss(rhr+15,8);
+      hr = clamp(Math.round(hr),40,200);
+      const zone = hr<100?'Zone 1 - Rest':hr<120?'Zone 2 - Fat Burn':hr<140?'Zone 3 - Aerobic':hr<160?'Zone 4 - Threshold':'Zone 5 - VO2 Max';
+      DB['heart_rate'].push({ date:ds, hour:h, minute:mi, heart_rate:hr, zone, resting_hr:rhr, athlete, device });
+    }
+    DB['spo2'].push({ date:ds, spo2_pct:clamp(Math.round(gauss(97,1)),93,100), mode:'spot_check', athlete, device });
+    for (let h = 0; h < 24; h++) {
+      const l = h<6?clamp(Math.round(gauss(20,5)),0,40):(h>=9&&h<12||h>=14&&h<17)?clamp(Math.round(gauss(50,15)),0,100):clamp(Math.round(gauss(35,10)),0,80);
+      DB['stress'].push({ date:ds, hour:h, stress:l, category:l<25?'Low':l<50?'Moderate':l<75?'High':'Very High', athlete, device });
+    }
+    const cycleDay = ((d+14)%28)+1;
+    DB['menstrual_cycle'].push({ date:ds, cycle_day:cycleDay, cycle_length:28, phase:cycleDay<=5?'Menstruation':cycleDay<=13?'Follicular':cycleDay<=16?'Ovulation':'Luteal', period_active:cycleDay<=5?'true':'false', fertile_window:(cycleDay>=11&&cycleDay<=14)?'true':'false', ovulation:cycleDay===14?'true':'false', next_period_days:28-cycleDay, athlete, device });
+  }
+  buildAthleteMeta();
+  goToRoleSelect();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function showRoleSelect() {
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('role-select').classList.remove('hidden');
+}
+
+function showDashboard(role) {
+  currentRole = role;
+  document.getElementById('role-select').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  const colors = {coach:'#00e5a0',trainer:'#ff6b35',doctor:'#4fc3f7',athlete:'#c77dff'};
+  const names = {coach:'Coach View',trainer:'Trainer View',doctor:'Doctor View',athlete:'Athlete View'};
+  const badge = document.getElementById('roleBadge');
+  badge.textContent = names[role];
+  badge.style.background = colors[role]+'20';
+  badge.style.color = colors[role];
+  badge.style.border = `1px solid ${colors[role]}40`;
+  document.getElementById('dashContent').innerHTML = buildView(role);
+  setTimeout(() => drawAllCharts(role), 120);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATA HELPERS
+// ═══════════════════════════════════════════════════════════════
+function latestByDate(table) {
+  const rows = DB[table]; if (!rows || !rows.length) return null;
+  return [...rows].sort((a,b) => a.date > b.date ? 1 : -1).pop();
+}
+function weekValues(table, field) {
+  const rows = DB[table]; if (!rows) return [];
+  const byDate = {};
+  rows.forEach(r => { if (r.date) byDate[r.date] = parseFloat(r[field]||0)||0; });
+  return Object.entries(byDate).sort().slice(-7).map(e => e[1]);
+}
+function avgField(table, field) {
+  const rows = DB[table]; if (!rows || !rows.length) return 0;
+  return rows.reduce((s,r) => s + (parseFloat(r[field])||0), 0) / rows.length;
+}
+function todayRows(table) {
+  const rows = DB[table]; if (!rows) return [];
+  const lastDate = [...rows].sort((a,b) => a.date > b.date ? 1 : -1).pop()?.date;
+  return rows.filter(r => r.date === lastDate);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HTML BUILDERS
+// ═══════════════════════════════════════════════════════════════
+function mcard(label, value, unit, sub, color, trend, trendCls, sparkTable, sparkField, delay) {
+  return `<div class="mcard" style="animation-delay:${delay||0}s">
+    <div class="mcard-accent" style="background:${color}"></div>
+    <div class="mlabel">${label}</div>
+    <div class="mval" style="color:${color}">${value}<span class="munit">${unit}</span></div>
+    ${sub ? `<div class="msub">${sub}</div>` : ''}
+    ${trend ? `<div class="mtrend ${trendCls}">${trend}</div>` : ''}
+    ${sparkTable ? `<canvas class="sparkline" data-table="${sparkTable}" data-field="${sparkField}"></canvas>` : ''}
+  </div>`;
+}
+function alertBox(type, icon, title, desc, delay) {
+  return `<div class="alert ${type}" style="animation-delay:${delay||0}s">
+    <div class="alert-icon">${icon}</div>
+    <div><div class="alert-title">${title}</div><div class="alert-desc">${desc}</div></div>
+  </div>`;
+}
+function readyRow(label, val, color) {
+  return `<div style="margin-bottom:.6rem">
+    <div style="display:flex;justify-content:space-between;font-size:.7rem;margin-bottom:.3rem">
+      <span style="color:var(--muted)">${label}</span>
+      <span style="color:${color};font-family:'Syne',sans-serif;font-weight:600">${val}</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" style="width:${val}%;background:${color}"></div></div>
+  </div>`;
+}
+function zoneRow(label, time, color, pct) {
+  return `<div style="margin-bottom:.5rem">
+    <div style="display:flex;justify-content:space-between;font-size:.68rem;margin-bottom:.25rem">
+      <span style="color:var(--muted)">${label}</span><span style="color:${color}">${time}</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+function sleepBar(label, hours, color, left, width) {
+  return `<div class="sleep-row">
+    <div class="sleep-lbl">${label}</div>
+    <div class="sleep-bar-wrap"><div class="sleep-block" style="left:${left}%;width:${width}%;background:${color}">${label[0]}</div></div>
+    <div class="sleep-val">${hours}h</div>
+  </div>`;
+}
+function clinRow(metric, value, ref, ok, warn) {
+  const col = ok ? 'var(--green)' : warn ? 'var(--warn)' : 'var(--danger)';
+  return `<tr><td style="font-family:'Syne',sans-serif;font-weight:500">${metric}</td><td>${value}</td><td style="color:var(--muted)">${ref}</td><td style="color:${col}">${ok?'✓ Normal':warn?'⚠ Monitor':'✗ Abnormal'}</td></tr>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEWS
+// ═══════════════════════════════════════════════════════════════
+function buildView(role) {
+  return {coach:viewCoach, trainer:viewTrainer, doctor:viewDoctor, athlete:viewAthlete}[role]();
+}
+
+function viewCoach() {
+  const en = latestByDate('energy_score')||{}, sl = latestByDate('sleep')||{}, am = latestByDate('active_minutes')||{}, cal = latestByDate('calories')||{};
+  const stepRows = todayRows('steps');
+  const totalSteps = stepRows.length ? parseInt(stepRows[0].daily_total)||0 : 0;
+  const energy = parseInt(en.energy_score)||78, ready = parseInt(en.readiness_score)||82;
+  const recover = parseInt(en.recovery_score)||76, hrv = parseInt(en.hrv_contribution)||72;
+  const sleepC = parseInt(en.sleep_contribution)||78, actbal = parseInt(en.activity_balance)||68;
+  const activeMins = parseInt(am.total_active)||94, activeKcal = parseInt(cal.active_calories)||847;
+  return `
+  <div class="section-label">🏆 Performance Summary</div>
+  <div class="grid-4">
+    ${mcard('Energy Score',energy,'/ 100','Readiness today','#00e5a0',energy>75?'↑ Above average':'→ Average',energy>75?'trend-up':'trend-warn','energy_score','energy_score',.0)}
+    ${mcard('Daily Steps',totalSteps.toLocaleString(),'steps',`Goal: 12,000`,'#00e5a0',totalSteps>=12000?'✓ Goal reached':`${Math.round(totalSteps/12000*100)}% of goal`,totalSteps>=12000?'trend-up':'trend-warn','steps','daily_total',.05)}
+    ${mcard('Active Minutes',activeMins,'min','Goal: 90 min','#4fc3f7',activeMins>=90?'✓ Exceeded':'Below target',activeMins>=90?'trend-up':'trend-warn','active_minutes','total_active',.1)}
+    ${mcard('Active Calories',activeKcal.toLocaleString(),'kcal',`${parseInt(cal.total_calories)||2341} total`,'#ff6b35','','','calories','active_calories',.15)}
+  </div>
+  <div class="section-label">📊 Weekly Steps</div>
+  <div class="chart-card" style="animation-delay:.2s">
+    <div class="chart-title">Steps — 7-Day Overview</div>
+    <canvas id="weeklySteps" height="80"></canvas>
+  </div>
+  <div class="section-label">⚡ Readiness Breakdown</div>
+  <div class="grid-2">
+    <div class="mcard" style="animation-delay:.25s">
+      <div class="mcard-accent" style="background:linear-gradient(90deg,#00e5a0,#4fc3f7)"></div>
+      <div class="mlabel">Score Components</div>
+      <div style="margin-top:.5rem">
+        ${readyRow('Recovery',recover,'#4fc3f7')}
+        ${readyRow('Sleep Quality',sleepC,'#c77dff')}
+        ${readyRow('HRV Score',hrv,'#00e5a0')}
+        ${readyRow('Activity Balance',actbal,'#ff6b35')}
+      </div>
+    </div>
+    <div class="chart-card" style="animation-delay:.3s">
+      <div class="chart-title">Heart Rate Zones (today)</div>
+      <canvas id="hrZonesCoach" height="80"></canvas>
+    </div>
+  </div>
+  <div class="section-label">🚨 Coach Alerts</div>
+  ${energy>=80?alertBox('good','✅','Athlete cleared to train',`Energy ${energy}/100. Readiness ${ready}/100. Recommend moderate-high intensity session.`,.35):alertBox('warn','⚠️','Monitor athlete load',`Energy score ${energy}/100. Consider adjusting session intensity.`,.35)}
+  ${parseFloat(sl.total_hours||8)<7?alertBox('warn','😴','Sleep below target',`Last night: ${sl.total_hours}h (target 8h). Monitor fatigue during afternoon training.`,.4):alertBox('good','😴','Sleep on target',`${sl.total_hours}h recorded — within optimal range.`,.4)}
+  ${alertBox('warn','⚡',`7-day avg: ${Math.round(avgField('active_minutes','total_active'))} active min/day`,`Average steps: ${Math.round(avgField('steps','daily_total')).toLocaleString()}. Training load trending ${energy>75?'positively':'cautiously'}.`,.45)}`;
+}
+
+function viewTrainer() {
+  const hr = DB['heart_rate']||[], bc = latestByDate('body_composition')||{}, cal = latestByDate('calories')||{}, en = latestByDate('energy_score')||{};
+  const lastDate = [...hr].sort((a,b)=>a.date>b.date?1:-1).pop()?.date;
+  const todayHR = hr.filter(r=>r.date===lastDate).map(r=>parseInt(r.heart_rate)||0).filter(Boolean);
+  const restingHR = todayHR.length?Math.min(...todayHR):58, maxHR = todayHR.length?Math.max(...todayHR):187;
+  const zoneCounts = {1:0,2:0,3:0,4:0,5:0};
+  todayHR.forEach(h => { if(h<100)zoneCounts[1]++;else if(h<120)zoneCounts[2]++;else if(h<140)zoneCounts[3]++;else if(h<160)zoneCounts[4]++;else zoneCounts[5]++; });
+  const wt=parseFloat(bc.weight_kg)||68.4, fat=parseFloat(bc.body_fat_pct)||18.2, muscle=parseFloat(bc.muscle_mass_kg)||52.3, water=parseFloat(bc.water_pct)||58.1, bone=parseFloat(bc.bone_mass_kg)||2.8, bmi=parseFloat(bc.bmi)||22.1, visceral=parseInt(bc.visceral_fat)||4;
+  const active=parseInt(cal.active_calories)||847, recover=parseInt(en.recovery_score)||76, hrv=parseInt(en.hrv_contribution)||72;
+  return `
+  <div class="section-label">💪 Training Metrics</div>
+  <div class="grid-4">
+    ${mcard('Resting HR',restingHR,'bpm','Daily minimum','#ff6b35',restingHR<=60?'↓ Athlete range':'→ Normal',restingHR<=60?'trend-up':'',null,null,.0)}
+    ${mcard('Max HR Today',maxHR,'bpm',`${Math.round(maxHR/203*100)}% of MHR 203`,'#ff4757','','',null,null,.05)}
+    ${mcard('HRV Score',hrv,'pts','Recovery indicator','#00e5a0',hrv>65?'↑ Above average':'→ Average',hrv>65?'trend-up':'','energy_score','hrv_contribution',.1)}
+    ${mcard('Active Calories',active.toLocaleString(),'kcal',`Fat: ${Math.round(active*.37)} / Carb: ${Math.round(active*.63)}`,'#ff6b35','','','calories','active_calories',.15)}
+  </div>
+  <div class="section-label">🫀 Heart Rate — Today</div>
+  <div class="chart-card" style="animation-delay:.2s">
+    <div class="chart-title">Heart Rate Trace (beats per minute)</div>
+    <canvas id="hrLineTrainer" height="80"></canvas>
+  </div>
+  <div class="section-label">🏋️ Body Composition &amp; Zones</div>
+  <div class="grid-3">
+    <div class="mcard" style="animation-delay:.25s">
+      <div class="mcard-accent" style="background:#ff6b35"></div>
+      <div class="mlabel">Body Composition</div>
+      <div class="comp-bar">
+        <div class="comp-seg" style="width:${fat}%;background:#ff6b35"></div>
+        <div class="comp-seg" style="width:${Math.min(40,muscle/wt*40)}%;background:#4fc3f7"></div>
+        <div class="comp-seg" style="width:${Math.min(25,water/100*25)}%;background:#00e5a0"></div>
+        <div class="comp-seg" style="flex:1;background:#c77dff"></div>
+      </div>
+      <div class="comp-legend">
+        <div class="comp-leg-item"><div class="comp-dot" style="background:#ff6b35"></div>Fat ${fat}%</div>
+        <div class="comp-leg-item"><div class="comp-dot" style="background:#4fc3f7"></div>Muscle ${muscle}kg</div>
+        <div class="comp-leg-item"><div class="comp-dot" style="background:#00e5a0"></div>Water ${water}%</div>
+        <div class="comp-leg-item"><div class="comp-dot" style="background:#c77dff"></div>Bone ${bone}kg</div>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:1rem">
+        <div><div class="mlabel">Weight</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.4rem;color:#ff6b35">${wt}<span class="munit">kg</span></div></div>
+        <div><div class="mlabel">BMI</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.4rem;color:#00e5a0">${bmi}</div></div>
+        <div><div class="mlabel">Visceral</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.4rem;color:#4fc3f7">${visceral}</div></div>
+      </div>
+    </div>
+    <div class="mcard" style="animation-delay:.3s">
+      <div class="mcard-accent" style="background:#00e5a0"></div>
+      <div class="mlabel">HR Zone Distribution</div>
+      <div style="margin-top:.5rem">
+        ${zoneRow('Zone 5 — VO₂ Max',`${zoneCounts[5]} samples`,'#ff4757',Math.min(100,zoneCounts[5]*5))}
+        ${zoneRow('Zone 4 — Threshold',`${zoneCounts[4]} samples`,'#ff6b35',Math.min(100,zoneCounts[4]*3))}
+        ${zoneRow('Zone 3 — Aerobic',`${zoneCounts[3]} samples`,'#ffb347',Math.min(100,zoneCounts[3]*2))}
+        ${zoneRow('Zone 2 — Fat Burn',`${zoneCounts[2]} samples`,'#4fc3f7',Math.min(100,zoneCounts[2]))}
+        ${zoneRow('Zone 1 — Rest',`${zoneCounts[1]} samples`,'#00e5a040',Math.min(100,zoneCounts[1]*.5))}
+      </div>
+    </div>
+    <div class="mcard" style="animation-delay:.35s">
+      <div class="mcard-accent" style="background:#c77dff"></div>
+      <div class="mlabel">Recovery Status</div>
+      <div class="score-big" style="margin-top:.75rem">
+        <div class="score-num" style="color:#c77dff">${recover}</div>
+        <div><div class="score-grade">${recover>=80?'Excellent':recover>=65?'Good':'Moderate'} Recovery</div>
+        <div class="msub">${recover>=75?'Recommend strength session or intervals.':'Recommend light training or rest.'}</div></div>
+      </div>
+      <div style="margin-top:1rem">${readyRow('Recovery',recover,'#c77dff')}${readyRow('HRV',hrv,'#00e5a0')}</div>
+    </div>
+  </div>`;
+}
+
+function viewDoctor() {
+  const bp=latestByDate('blood_pressure')||{}, spo=latestByDate('spo2')||{}, sl=latestByDate('sleep')||{}, fd=latestByDate('fall_detection')||{}, ecg=latestByDate('ecg')||{};
+  const hr=DB['heart_rate']||[], lastDate=[...hr].sort((a,b)=>a.date>b.date?1:-1).pop()?.date;
+  const todayHR=hr.filter(r=>r.date===lastDate).map(r=>parseInt(r.heart_rate)||0).filter(Boolean);
+  const sys=parseInt(bp.systolic_mmhg)||118, dia=parseInt(bp.diastolic_mmhg)||76;
+  const spo2=parseInt(spo.spo2_pct)||97, restingHR=todayHR.length?Math.min(...todayHR):58;
+  const ahi=parseFloat(sl.sleep_apnea_ahi)||3.2, apClass=sl.apnea_class||'Mild';
+  const fallEvts=parseInt(fd.fall_events)||0, rhythm=ecg.rhythm||'Sinus Rhythm';
+  const qrs=ecg.qrs_ms||88, pr=ecg.pr_interval_ms||148, qt=ecg.qt_interval_ms||390;
+  const bpOk=sys<120&&dia<80;
+  return `
+  <div class="section-label">🩺 Clinical Overview</div>
+  ${alertBox(fallEvts>0?'danger':ahi>5?'warn':'good',fallEvts>0?'🚨':ahi>5?'⚠️':'✅',fallEvts>0?'ALERT: Fall event detected':ahi>5?'Sleep apnea above threshold':'No critical flags detected',fallEvts>0?`${fallEvts} fall event(s) detected.`:`All biomarkers within range. AHI ${ahi} (${apClass}).`,0)}
+  <div class="grid-4" style="margin-top:1rem">
+    ${mcard('Blood Pressure',`${sys}/${dia}`,'mmHg',`${bpOk?'Normal':'Elevated'} · Pulse: ${parseInt(bp.pulse_bpm)||68} bpm`,bpOk?'#00e5a0':'#ffb347','','',null,null,.05)}
+    ${mcard('SpO₂',spo2,'%',`Status: ${spo2>=95?'Optimal':'Low — monitor'}`,spo2>=95?'#00e5a0':'#ff4757',spo2>=95?'↑ Normal range':'↓ Below threshold',spo2>=95?'trend-up':'trend-down','spo2','spo2_pct',.1)}
+    ${mcard('Resting HR',restingHR,'bpm','Athlete baseline','#4fc3f7',restingHR<=60?'✓ Athletic':'→ Normal',restingHR<=60?'trend-up':'',null,null,.15)}
+    ${mcard('AHI',ahi,'events/hr',`${apClass} sleep apnea`,ahi<5?'#00e5a0':ahi<15?'#ffb347':'#ff4757',ahi<5?'✓ Normal':'⚠ Monitor','',null,null,.2)}
+  </div>
+  <div class="section-label">📈 ECG Readout</div>
+  <div class="chart-card" style="animation-delay:.25s">
+    <div class="chart-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+      <span>Electrocardiogram — Lead I</span>
+      <span style="color:${rhythm==='Sinus Rhythm'?'var(--green)':'var(--warn)'};font-size:.68rem">${rhythm==='Sinus Rhythm'?'✓':'⚠'} ${rhythm} · QRS:${qrs}ms · PR:${pr}ms · QT:${qt}ms</span>
+    </div>
+    <div class="ecg-wrap">
+      <svg class="ecg-line" viewBox="0 0 800 60" preserveAspectRatio="none">
+        <path id="ecgPath" fill="none" stroke="#4fc3f7" stroke-width="1.5" opacity=".8"/>
+      </svg>
+    </div>
+    <div style="display:flex;gap:2rem;margin-top:.75rem;flex-wrap:wrap">
+      ${['Rhythm','A-Fib','QRS','PR Interval','QT Interval'].map((l,i)=>`<div style="font-size:.68rem"><div style="color:var(--muted);margin-bottom:.2rem">${l}</div><div style="font-family:'Syne',sans-serif;font-weight:600">${[rhythm,ecg.afib_detected==='true'?'<span style="color:var(--danger)">Detected</span>':'Not Detected',qrs+' ms',pr+' ms',qt+' ms'][i]}</div></div>`).join('')}
+    </div>
+  </div>
+  <div class="section-label">😴 Sleep Study &amp; 🛡 Fall Detection</div>
+  <div class="grid-3">
+    <div class="mcard" style="animation-delay:.3s">
+      <div class="mcard-accent" style="background:#c77dff"></div>
+      <div class="mlabel">Sleep Architecture</div>
+      <div class="sleep-chart">
+        ${sleepBar('Deep',sl.deep_hours||1.8,'#c77dff',8,32)}
+        ${sleepBar('REM',sl.rem_hours||1.8,'#4fc3f7',48,24)}
+        ${sleepBar('Light',sl.light_hours||3.6,'#2d4a7a',0,48)}
+        ${sleepBar('Awake',sl.awake_hours||0.2,'#ff4757',72,3)}
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:1rem">
+        <div><div class="mlabel">Total</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;color:#4fc3f7">${sl.total_hours||7.4}h</div></div>
+        <div><div class="mlabel">Score</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;color:#00e5a0">${sl.sleep_score||82}</div></div>
+      </div>
+    </div>
+    <div class="mcard" style="animation-delay:.35s">
+      <div class="mcard-accent" style="background:#ffb347"></div>
+      <div class="mlabel">Sleep Apnea (AHI)</div>
+      <div class="mval" style="color:${ahi<5?'#00e5a0':ahi<15?'#ffb347':'#ff4757'}">${ahi}<span class="munit">events/hr</span></div>
+      <div class="msub" style="margin-top:.5rem">Class: <strong style="color:${ahi<5?'var(--green)':ahi<15?'var(--warn)':'var(--danger)'}">${apClass}</strong></div>
+      <div style="margin-top:1rem">
+        <div style="font-size:.65rem;color:var(--muted);margin-bottom:.4rem">AHI Reference</div>
+        <div style="display:flex;height:8px;border-radius:100px;overflow:hidden;gap:2px">
+          <div style="flex:1;background:#00e5a030;${ahi<5?'outline:2px solid var(--green)':''}"></div>
+          <div style="flex:1;background:#ffb34730;${ahi>=5&&ahi<15?'outline:2px solid var(--warn)':''}"></div>
+          <div style="flex:1;background:#ff675030;${ahi>=15?'outline:2px solid var(--danger)':''}"></div>
+          <div style="flex:1;background:#ff475730"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.58rem;color:var(--muted);margin-top:.3rem"><span>Normal &lt;5</span><span>Mild</span><span>Moderate</span><span>Severe</span></div>
+      </div>
+    </div>
+    <div class="mcard" style="animation-delay:.4s">
+      <div class="mcard-accent" style="background:#4fc3f7"></div>
+      <div class="mlabel">Fall Detection</div>
+      <div class="mval" style="color:${fallEvts>0?'#ff4757':'#00e5a0'}">${fallEvts}<span class="munit">events</span></div>
+      <div class="msub">${fallEvts===0?'No falls detected':'⚠ Review required'}</div>
+      <div style="margin-top:1rem;padding:.75rem;background:rgba(${fallEvts>0?'255,71,87':'0,229,160'},.06);border-radius:10px;border:1px solid rgba(${fallEvts>0?'255,71,87':'0,229,160'},.12)">
+        <div style="font-size:.68rem;color:${fallEvts>0?'var(--danger)':'var(--green)'}">${fallEvts>0?'🚨 Fall detected':'✓ Fall detection active'}</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.25rem">Emergency contacts auto-notified on fall</div>
+      </div>
+    </div>
+  </div>
+  <div class="section-label">📋 Clinical Summary</div>
+  <div class="chart-card" style="animation-delay:.45s">
+    <table class="data-table">
+      <thead><tr><th>Metric</th><th>Value</th><th>Reference</th><th>Status</th></tr></thead>
+      <tbody>
+        ${clinRow('Blood Pressure',`${sys}/${dia} mmHg`,'<120/80',bpOk,!bpOk&&sys<130)}
+        ${clinRow('SpO₂',`${spo2}%`,'≥95%',spo2>=95,false)}
+        ${clinRow('Resting HR',`${restingHR} bpm`,'40–100 bpm',true,false)}
+        ${clinRow('Sleep Duration',`${sl.total_hours||7.4}h`,'7–9h',parseFloat(sl.total_hours||7)>=7,false)}
+        ${clinRow('Sleep Apnea AHI',`${ahi} events/hr`,'<5',ahi<5,ahi>=5&&ahi<15)}
+        ${clinRow('ECG Rhythm',rhythm,'Sinus Rhythm',rhythm==='Sinus Rhythm',false)}
+        ${clinRow('Fall Events',`${fallEvts}`,'0',fallEvts===0,false)}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function viewAthlete() {
+  const en=latestByDate('energy_score')||{}, sl=latestByDate('sleep')||{}, mc=latestByDate('menstrual_cycle')||{}, ant=latestByDate('antioxidant')||{};
+  const stressRows=todayRows('stress'), stepRows=todayRows('steps');
+  const avgStress=stressRows.length?Math.round(stressRows.reduce((s,r)=>s+(parseInt(r.stress)||0),0)/stressRows.length):38;
+  const peakStress=stressRows.length?Math.max(...stressRows.map(r=>parseInt(r.stress)||0)):74;
+  const totalSteps=stepRows.length?parseInt(stepRows[0].daily_total)||0:11423;
+  const energy=parseInt(en.energy_score)||78, sleepScr=parseInt(sl.sleep_score)||82;
+  const deepH=parseFloat(sl.deep_hours)||1.8, remH=parseFloat(sl.rem_hours)||1.8;
+  const lightH=parseFloat(sl.light_hours)||3.6, totalH=parseFloat(sl.total_hours)||7.4;
+  const ahi=parseFloat(sl.sleep_apnea_ahi)||3.2, antScore=parseFloat(ant.antioxidant_score)||4.2;
+  const cycleDay=parseInt(mc.cycle_day)||14, phase=mc.phase||'Ovulation', nextPeriod=parseInt(mc.next_period_days)||14;
+  const stressVals=stressRows.map(r=>parseInt(r.stress)||0);
+  const phaseInsights={Menstruation:'Lower energy typical. Focus on rest, light movement and iron-rich foods.',Follicular:'Energy rising. Great time for progressive training and new challenges.',Ovulation:'Peak energy and strength. Ideal for high-intensity training.',Luteal:'Energy gradually declining. Focus on moderate training and sleep quality.'};
+  const phaseRecs={Menstruation:'💤 Rest &amp; recovery<br>🥗 Iron-rich foods<br>🧘 Light yoga or walking',Follicular:'🏃 Progressive training<br>🌱 Build new habits<br>💡 Learn new skills',Ovulation:'💪 High-intensity workouts<br>🏋️ Strength training<br>⚡ Maximum performance',Luteal:'🧘 Moderate exercise<br>🍫 Manage cravings<br>😴 Prioritise sleep'};
+  return `
+  <div class="section-label">🌟 Your Daily Snapshot</div>
+  <div class="grid-4">
+    ${mcard('Energy Score',energy,'/ 100',energy>=75?'Feeling great!':'Feeling okay','#c77dff',energy>=75?'↑ High energy':'','trend-up','energy_score','energy_score',.0)}
+    ${mcard('Stress Level',avgStress,'/ 100',avgStress<40?'Low stress — calm':'Moderate stress',avgStress<40?'#00e5a0':'#ffb347',`Peak today: ${peakStress}`,'',null,null,.05)}
+    ${mcard('Steps Today',totalSteps.toLocaleString(),'steps',`${Math.round(totalSteps/12000*100)}% of goal`,'#c77dff',totalSteps>=12000?'✓ Goal reached!':'','trend-up','steps','daily_total',.1)}
+    ${mcard('Sleep Score',sleepScr,'/ 100',`${totalH}h total sleep`,'#4fc3f7',sleepScr>=80?'↑ Good quality':'→ Average',sleepScr>=80?'trend-up':'',null,null,.15)}
+  </div>
+  <div class="section-label">🌸 Menstrual Cycle</div>
+  <div class="grid-2">
+    <div class="mcard" style="animation-delay:.2s">
+      <div class="mcard-accent" style="background:#ff8fab"></div>
+      <div class="mlabel">Cycle Overview</div>
+      <div style="display:flex;gap:2rem;margin-bottom:1rem">
+        <div><div class="mlabel">Phase</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem;color:#c77dff">${phase}</div></div>
+        <div><div class="mlabel">Day</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem;color:#ff8fab">${cycleDay} / 28</div></div>
+        <div><div class="mlabel">Next Period</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem;color:var(--muted)">${nextPeriod}d</div></div>
+      </div>
+      <div class="cycle-grid" id="cycleGrid"></div>
+      <div style="display:flex;gap:1rem;margin-top:.75rem;font-size:.62rem;color:var(--muted)"><span>🔴 Period</span><span>🟢 Fertile</span><span>⭕ Ovulation</span></div>
+    </div>
+    <div class="mcard" style="animation-delay:.25s">
+      <div class="mcard-accent" style="background:#c77dff"></div>
+      <div class="mlabel">Phase Insights</div>
+      <div style="padding:.75rem;background:rgba(199,125,255,.08);border-radius:12px;border:1px solid rgba(199,125,255,.15);margin-bottom:.75rem">
+        <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:1rem;color:#c77dff;margin-bottom:.4rem">${phase} Phase</div>
+        <div style="font-size:.7rem;color:var(--muted);line-height:1.7">${phaseInsights[phase]||phaseInsights.Follicular}</div>
+      </div>
+      <div style="font-size:.68rem;color:var(--muted)">${phaseRecs[phase]||phaseRecs.Follicular}</div>
+    </div>
+  </div>
+  <div class="section-label">😴 Sleep &amp; Wellness</div>
+  <div class="grid-3">
+    <div class="mcard" style="animation-delay:.3s">
+      <div class="mcard-accent" style="background:#4fc3f7"></div>
+      <div class="mlabel">Sleep Stages</div>
+      <div class="sleep-chart">
+        ${sleepBar('Deep',deepH,'#c77dff',8,32)}
+        ${sleepBar('REM',remH,'#4fc3f7',48,24)}
+        ${sleepBar('Light',lightH,'#2d4a7a',0,48)}
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:1.5rem">
+        <div><div class="mlabel">Total</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;color:#4fc3f7">${totalH}h</div></div>
+        <div><div class="mlabel">Score</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;color:#00e5a0">${sleepScr}</div></div>
+        <div><div class="mlabel">AHI</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;color:${ahi<5?'#ffb347':'#ff4757'}">${ahi}</div></div>
+      </div>
+    </div>
+    <div class="mcard" style="animation-delay:.35s">
+      <div class="mcard-accent" style="background:#00e5a0"></div>
+      <div class="mlabel">🌿 Antioxidant Index</div>
+      <div class="mval" style="color:#00e5a0">${antScore}<span class="munit">/ 5.0</span></div>
+      <div class="msub">Carotenoid: <strong style="color:#00e5a0">${ant.carotenoid_level||'Good'}</strong></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${antScore/5*100}%;background:linear-gradient(90deg,#00e5a0,#4fc3f7)"></div></div>
+      <div style="font-size:.68rem;color:var(--muted);margin-top:1rem;line-height:1.7">${antScore>=4?'Great levels! Maintain your fruit & veg intake.':antScore>=3?'Good levels. Add more leafy greens to boost further.':'Low levels. Increase fruits and orange/yellow vegetables.'}</div>
+    </div>
+    <div class="mcard" style="animation-delay:.4s">
+      <div class="mcard-accent" style="background:#ff6b35"></div>
+      <div class="mlabel">Stress Today</div>
+      <canvas class="sparkline" data-values="${stressVals.join(',')}" data-color="#ff6b35" style="height:50px;margin-top:.5rem"></canvas>
+      <div style="display:flex;justify-content:space-between;margin-top:.5rem;font-size:.65rem;color:var(--muted)"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>Now</span></div>
+      <div style="margin-top:.75rem;display:flex;gap:1rem">
+        <div><div class="mlabel">Current</div><div style="font-family:'Syne',sans-serif;font-weight:700;color:${avgStress<40?'var(--green)':'var(--warn)'}">${avgStress} — ${avgStress<40?'Low':'Moderate'}</div></div>
+        <div><div class="mlabel">Peak</div><div style="font-family:'Syne',sans-serif;font-weight:700;color:var(--warn)">${peakStress}</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════════════
+function drawAllCharts(role) {
+  drawSparklines();
+  if (role==='coach') { drawWeeklySteps(); drawHRZonesCoach(); }
+  if (role==='trainer') drawHRLineTrainer();
+  if (role==='doctor') drawECG();
+  if (role==='athlete') drawCycleGrid();
+}
+
+function drawSparklines() {
+  document.querySelectorAll('canvas.sparkline').forEach(canvas => {
+    let vals = [];
+    if (canvas.dataset.values) {
+      vals = canvas.dataset.values.split(',').map(Number).filter(v => !isNaN(v) && v >= 0);
+    } else if (canvas.dataset.table) {
+      vals = weekValues(canvas.dataset.table, canvas.dataset.field);
+    }
+    if (vals.length < 2) return;
+    const color = canvas.dataset.color || '#00e5a0';
+    const w = canvas.offsetWidth||200, h = canvas.offsetHeight||40;
+    canvas.width=w*2; canvas.height=h*2; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+    const ctx = canvas.getContext('2d'); ctx.scale(2,2);
+    const min=Math.min(...vals), max=Math.max(...vals), range=max-min||1;
+    const xs=vals.map((_,i)=>i*(w/(vals.length-1))), ys=vals.map(v=>h-((v-min)/range)*(h-8)-4);
+    const grad=ctx.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,color+'40'); grad.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.moveTo(xs[0],ys[0]);
+    for(let i=1;i<xs.length;i++) ctx.lineTo(xs[i],ys[i]);
+    ctx.lineTo(xs[xs.length-1],h); ctx.lineTo(0,h); ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(xs[0],ys[0]);
+    for(let i=1;i<xs.length;i++) ctx.lineTo(xs[i],ys[i]);
+    ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(xs[xs.length-1],ys[ys.length-1],3,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+  });
+}
+
+function drawWeeklySteps() {
+  const canvas=document.getElementById('weeklySteps'); if(!canvas) return;
+  const vals=weekValues('steps','daily_total'); if(!vals.length) return;
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const w=canvas.offsetWidth||600, h=80;
+  canvas.width=w*2; canvas.height=h*2; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(2,2);
+  const barW=(w/vals.length)*.6, gap=(w/vals.length)*.4, maxV=Math.max(...vals,1);
+  vals.forEach((v,i) => {
+    const x=i*(w/vals.length)+gap/2, bh=(v/maxV)*(h-20), isLast=i===vals.length-1;
+    ctx.fillStyle=isLast?'#00e5a0':'rgba(255,255,255,.08)';
+    ctx.beginPath(); ctx.roundRect(x,h-bh-15,barW,bh,4); ctx.fill();
+    ctx.fillStyle=isLast?'#00e5a0':'rgba(90,100,120,1)';
+    ctx.font='9px DM Mono'; ctx.textAlign='center'; ctx.fillText(days[i%7],x+barW/2,h);
+    if(isLast){ctx.fillStyle='#00e5a0';ctx.fillText((v/1000).toFixed(1)+'k',x+barW/2,h-bh-18);}
+  });
+}
+
+function drawHRZonesCoach() {
+  const canvas=document.getElementById('hrZonesCoach'); if(!canvas) return;
+  const hr=DB['heart_rate']||[], lastDate=[...hr].sort((a,b)=>a.date>b.date?1:-1).pop()?.date;
+  const todayHR=hr.filter(r=>r.date===lastDate).map(r=>parseInt(r.heart_rate)||0).filter(Boolean);
+  const zones=[{l:'Rest',c:'#00e5a030',v:0},{l:'Fat Burn',c:'#4fc3f7',v:0},{l:'Aerobic',c:'#ffb347',v:0},{l:'Threshold',c:'#ff6b35',v:0},{l:'VO₂',c:'#ff4757',v:0}];
+  todayHR.forEach(h=>{if(h<100)zones[0].v++;else if(h<120)zones[1].v++;else if(h<140)zones[2].v++;else if(h<160)zones[3].v++;else zones[4].v++;});
+  const total=zones.reduce((s,z)=>s+z.v,0)||1;
+  const w=canvas.offsetWidth||300, h=canvas.offsetHeight||80;
+  canvas.width=w*2; canvas.height=h*2; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(2,2);
+  let x=0;
+  zones.forEach(z=>{
+    const sw=(z.v/total)*w;
+    ctx.fillStyle=z.c; ctx.fillRect(x,10,sw-1,25);
+    if(sw>20){ctx.fillStyle='rgba(0,0,0,.7)';ctx.font='bold 7px DM Mono';ctx.textAlign='center';ctx.fillText(z.v+'m',x+sw/2,26);}
+    ctx.fillStyle=z.c; ctx.font='7px DM Mono'; ctx.textAlign='center';
+    if(sw>25) ctx.fillText(z.l,x+sw/2,50);
+    x+=sw;
+  });
+}
+
+function drawHRLineTrainer() {
+  const canvas=document.getElementById('hrLineTrainer'); if(!canvas) return;
+  const hr=DB['heart_rate']||[], lastDate=[...hr].sort((a,b)=>a.date>b.date?1:-1).pop()?.date;
+  const todayHR=hr.filter(r=>r.date===lastDate).map(r=>parseInt(r.heart_rate)||0).filter(Boolean);
+  if(!todayHR.length) return;
+  const w=canvas.offsetWidth||600, h=80;
+  canvas.width=w*2; canvas.height=h*2; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d'); ctx.scale(2,2);
+  const min=Math.min(...todayHR), max=Math.max(...todayHR), range=max-min||1;
+  const xs=todayHR.map((_,i)=>i*(w/(todayHR.length-1))), ys=todayHR.map(v=>h-10-((v-min)/range)*(h-20));
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'rgba(255,107,53,.3)'); grad.addColorStop(1,'transparent');
+  ctx.beginPath(); ctx.moveTo(xs[0],ys[0]);
+  for(let i=1;i<xs.length;i++) ctx.lineTo(xs[i],ys[i]);
+  ctx.lineTo(xs[xs.length-1],h); ctx.lineTo(0,h); ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(xs[0],ys[0]);
+  for(let i=1;i<xs.length;i++) ctx.lineTo(xs[i],ys[i]);
+  ctx.strokeStyle='#ff6b35'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='rgba(90,100,120,.8)'; ctx.font='8px DM Mono';
+  ['6am','9am','12pm','3pm','6pm','Now'].forEach((t,i)=>{ctx.textAlign='center';ctx.fillText(t,(i/5)*w,h);});
+}
+
+function drawECG() {
+  const path=document.getElementById('ecgPath'); if(!path) return;
+  let d='M0,30';
+  for(let r=0;r<4;r++){
+    const o=r*200;
+    d+=` L${o+10},30 L${o+20},30 L${o+25},25 L${o+30},15 L${o+35},45 L${o+38},12 L${o+42},50 L${o+45},30 L${o+55},30`;
+    d+=` L${o+65},30 L${o+70},26 L${o+73},22 L${o+76},30 L${o+90},30 L${o+200},30`;
+  }
+  path.setAttribute('d',d);
+}
+
+function drawCycleGrid() {
+  const grid=document.getElementById('cycleGrid'); if(!grid) return;
+  const mc=latestByDate('menstrual_cycle')||{};
+  const currentDay=parseInt(mc.cycle_day)||14;
+  grid.innerHTML='';
+  ['S','M','T','W','T','F','S'].forEach(day=>{
+    const el=document.createElement('div'); el.className='cycle-day'; el.textContent=day;
+    el.style.fontSize='.6rem'; el.style.color='var(--muted)'; grid.appendChild(el);
+  });
+  for(let i=1;i<=28;i++){
+    const el=document.createElement('div'); el.className='cycle-day'; el.textContent=i;
+    if(i<=5)el.classList.add('period');
+    else if(i>=11&&i<=13)el.classList.add('fertile');
+    else if(i===14)el.classList.add('ovulation');
+    else el.classList.add('other');
+    if(i===currentDay)el.classList.add('today');
+    grid.appendChild(el);
+  }
+}
+</script>
+</body>
+</html>
